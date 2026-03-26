@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>npm Dependency TGZ Downloader</title>
+  <style>
+    :root{--bg:#f5efe5;--paper:rgba(255,252,246,.9);--line:rgba(70,52,32,.15);--text:#2d241a;--muted:#6e6258;--brand:#87501d;--brand-2:#6f3f17;--ok:#2a674a;--warn:#9a5e14;--bad:#a43b30;--shadow:0 20px 48px rgba(71,44,17,.12);font-family:Aptos,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color-scheme:light}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%}body{color:var(--text);background:
+      radial-gradient(circle at top left,rgba(171,119,62,.18),transparent 30%),
+      radial-gradient(circle at right,rgba(31,73,86,.15),transparent 32%),
+      linear-gradient(180deg,#f7f2e9 0%,#f1e7d7 100%)}
+    a{color:var(--brand-2)}button,input,select{font:inherit}
+    .page{width:min(1500px,calc(100vw - 20px));margin:0 auto;padding:36px 0 52px}
+    .hero{margin-bottom:20px;animation:rise .4s ease}.eyebrow{margin:0 0 10px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--brand)}
+    h1{margin:0;font-size:clamp(2rem,5vw,3.3rem);line-height:1.04;letter-spacing:-.04em}.hero p:last-child{margin:14px 0 0;color:var(--muted);line-height:1.65}
+    .panel{background:var(--paper);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);backdrop-filter:blur(18px);overflow:hidden;animation:rise .5s ease}
+    .body{padding:24px}.controls{display:grid;grid-template-columns:1.3fr auto 1fr auto;gap:14px;align-items:end}.field{display:grid;gap:8px}.field label{font-size:.88rem;font-weight:700;color:var(--muted)}
+    input,select{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.72);color:var(--text)}
+    input:focus,select:focus{outline:none;border-color:rgba(135,80,29,.55);box-shadow:0 0 0 4px rgba(135,80,29,.12)}
+    button{min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#e7dac8;color:var(--text);font-weight:700;cursor:pointer;transition:.18s ease}
+    button:hover:not(:disabled){transform:translateY(-1px);background:#dcc8ad;box-shadow:0 8px 18px rgba(67,45,18,.12)}button:disabled{opacity:.55;cursor:not-allowed}
+    .primary{background:linear-gradient(135deg,var(--brand) 0%,var(--brand-2) 100%);color:#fdf8f0}.primary:hover:not(:disabled){background:linear-gradient(135deg,#9b6025 0%,#7a4b1c 100%)}
+    .hint{margin:16px 0 0;color:var(--muted);font-size:.92rem;line-height:1.6}
+    .status{margin-top:18px;padding:14px 16px;border-radius:16px;border:1px solid transparent;background:rgba(57,89,98,.08);color:#36535c;line-height:1.6}
+    .status.success{background:rgba(42,103,74,.1);border-color:rgba(42,103,74,.18);color:var(--ok)}.status.warning{background:rgba(154,94,20,.1);border-color:rgba(154,94,20,.18);color:var(--warn)}.status.error{background:rgba(164,59,48,.09);border-color:rgba(164,59,48,.18);color:var(--bad)}
+    .summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}.card{padding:8px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.56)}.card strong{display:block;font-size:1.2rem;letter-spacing:-.05em}.card span{display:block;color:var(--muted);font-size:.86rem}
+    .toolbar{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:22px}.actions{display:flex;gap:10px;flex-wrap:wrap}.note{color:var(--muted);font-size:.9rem;line-height:1.5}
+    .table-shell{margin-top:16px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.72)}.table-wrap{overflow:auto;max-height:68vh}
+    table{width:100%;border-collapse:collapse;min-width:1220px;table-layout:auto}th,td{padding:8px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid rgba(70,52,32,.1);font-size:.86rem}thead th{position:sticky;top:0;background:#efe3d2;color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.08em;z-index:1}
+    tbody tr:hover{background:rgba(135,80,29,.04)}tbody tr:last-child td{border-bottom:0}.check{width:54px}.check input{width:18px;height:18px;accent-color:var(--brand)}
+    .pkg-line,.cell-line{display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap}.pkg{display:block;font-weight:700;white-space:nowrap}.requested-line,.sub{display:block;color:var(--muted);font-size:.78rem;white-space:nowrap}.link-line{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .empty{text-align:center;padding:38px 24px;color:var(--muted);line-height:1.7}.downloads{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+    @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+    @media (max-width:900px){.controls{grid-template-columns:1fr}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:560px){.page{width:min(100vw - 18px,100%);padding-top:22px;padding-bottom:26px}.body{padding:16px}.summary{grid-template-columns:1fr}h1{font-size:2rem}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <p class="eyebrow">npm registry dependency resolver</p>
+      <h1>Dependency TGZ Downloader</h1>
+      <p>Enter an npm package, pick an exact version, and recursively resolve dependencies to list every currently resolvable <code>.tgz</code> URL from the npm registry.</p>
+    </section>
+
+    <section class="panel">
+      <div class="body">
+        <div class="controls">
+          <div class="field">
+            <label for="package-input">Package name</label>
+            <input id="package-input" type="text" autocomplete="off" spellcheck="false" placeholder="For example: react or @types/node">
+          </div>
+          <button id="load-btn" type="button">Load Versions</button>
+          <div class="field">
+            <label for="version-select">Version</label>
+            <select id="version-select" disabled><option value="">Load versions first</option></select>
+          </div>
+          <button id="search-btn" type="button" class="primary" disabled>Resolve Tree</button>
+        </div>
+
+        <div id="status" class="status">Waiting for a package name.</div>
+
+        <section class="summary" aria-label="Summary">
+          <article class="card"><strong id="sum-total">0</strong><span>Total rows</span></article>
+          <article class="card"><strong id="sum-ok">0</strong><span>Downloadable tgz</span></article>
+          <article class="card"><strong id="sum-selected">0</strong><span>Selected now</span></article>
+          <article class="card"><strong id="sum-unsupported">0</strong><span>unsupported</span></article>
+          <article class="card"><strong id="sum-error">0</strong><span>Errors or missing</span></article>
+        </section>
+
+        <div class="toolbar">
+          <div class="actions">
+            <button id="toggle-btn" type="button" disabled>Select All</button>
+            <button id="download-btn" type="button" class="primary" disabled>Download Selected</button>
+          </div>
+        </div>
+
+        <div class="table-shell">
+          <div class="table-wrap">
+            <table>
+              <colgroup>
+                <col style="width:54px">
+                <col>
+                <col style="width:160px">
+                <col style="width:420px">
+              </colgroup>
+              <thead>
+                <tr><th class="check">Sel</th><th>Package</th><th>Requested</th><th>TGZ / Note</th></tr>
+              </thead>
+              <tbody id="results">
+                <tr><td colspan="4" class="empty">No results yet. Enter a package, load versions, and resolve the dependency tree.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="downloads" class="downloads" aria-hidden="true"></div>
+
+  <script>
+    const $ = {
+      input: document.getElementById("package-input"),
+      load: document.getElementById("load-btn"),
+      version: document.getElementById("version-select"),
+      search: document.getElementById("search-btn"),
+      status: document.getElementById("status"),
+      results: document.getElementById("results"),
+      toggle: document.getElementById("toggle-btn"),
+      download: document.getElementById("download-btn"),
+      downloads: document.getElementById("downloads"),
+      total: document.getElementById("sum-total"),
+      ok: document.getElementById("sum-ok"),
+      selected: document.getElementById("sum-selected"),
+      unsupported: document.getElementById("sum-unsupported"),
+      error: document.getElementById("sum-error")
+    };
+
+    const state = {
+      cache: new Map(),
+      loadedName: "",
+      versions: [],
+      tags: {},
+      selectedVersion: "",
+      rows: [],
+      loadingVersions: false,
+      loadingTree: false
+    };
+
+    const STATUS = ["success", "warning", "error"];
+    const BAD_SPEC = /^(?:file:|link:|workspace:|npm:|git(?:\+|:)|github:|https?:|ssh:|git@|git\+ssh:|git\+https:)/i;
+    const GITHUB_SHORT = /^[^/\s]+\/[^/\s#]+(?:#.+)?$/;
+    const SORTED_VERSIONS_CACHE = new WeakMap();
+    const RESOLVE_CONCURRENCY = 8;
+
+    function text(v){return String(v ?? "");}
+    function esc(v){return text(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+    function trimName(v){return text(v).trim();}
+    function encodeName(name){return name.split("/").map(encodeURIComponent).join("/");}
+    function setStatus(msg,type){$.status.textContent=msg;$.status.classList.remove(...STATUS);if(type)$.status.classList.add(type);}
+    function tick(){return new Promise(r=>window.setTimeout(r,0));}
+    function prIds(v){if(!v)return[];return v.split(".").filter(Boolean).map(x=>/^\d+$/.test(x)?Number(x):x);}
+
+    function setBusy(kind,val){
+      if(kind==="versions")state.loadingVersions=val;
+      if(kind==="tree")state.loadingTree=val;
+      const busy=state.loadingVersions||state.loadingTree;
+      $.input.disabled=busy;
+      $.load.disabled=busy||!trimName($.input.value);
+      $.version.disabled=busy||!state.versions.length;
+      $.search.disabled=busy||!state.selectedVersion;
+      $.toggle.disabled=busy||!downloadableCount();
+      $.download.disabled=busy||!selectedCount();
+    }
+
+    function resetRows(){
+      state.rows=[];
+      renderRows();
+    }
+
+    function downloadableCount(){return state.rows.filter(r=>r.downloadable).length;}
+    function selectedCount(){return state.rows.filter(r=>r.downloadable&&r.checked).length;}
+
+    function parseVersion(version,allowPartial){
+      const src=text(version).trim().replace(/^v(?=\d)/,"");
+      const m=src.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?$/);
+      if(!m)return null;
+      if(!allowPartial&&(m[2]===undefined||m[3]===undefined))return null;
+      return {raw:src,major:Number(m[1]),minor:m[2]===undefined?null:Number(m[2]),patch:m[3]===undefined?null:Number(m[3]),pre:prIds(m[4]||"")};
+    }
+
+    function cmpPre(a,b){
+      if(!a.pre.length&&!b.pre.length)return 0;
+      if(!a.pre.length)return 1;
+      if(!b.pre.length)return -1;
+      const len=Math.max(a.pre.length,b.pre.length);
+      for(let i=0;i<len;i+=1){
+        const x=a.pre[i],y=b.pre[i];
+        if(x===undefined)return -1;
+        if(y===undefined)return 1;
+        if(x===y)continue;
+        const xn=typeof x==="number",yn=typeof y==="number";
+        if(xn&&yn)return x>y?1:-1;
+        if(xn)return -1;
+        if(yn)return 1;
+        return x.localeCompare(y,"en");
+      }
+      return 0;
+    }
+
+    function cmpVer(a0,b0){
+      const a=typeof a0==="string"?parseVersion(a0,false):a0;
+      const b=typeof b0==="string"?parseVersion(b0,false):b0;
+      if(!a&&!b)return text(a0).localeCompare(text(b0),"en");
+      if(!a)return -1;
+      if(!b)return 1;
+      if(a.major!==b.major)return a.major>b.major?1:-1;
+      if(a.minor!==b.minor)return a.minor>b.minor?1:-1;
+      if(a.patch!==b.patch)return a.patch>b.patch?1:-1;
+      return cmpPre(a,b);
+    }
+
+    function parseLoose(spec){
+      const src=text(spec).trim().replace(/^v(?=\d)/,"");
+      if(!src||src==="*"||/^x$/i.test(src))return{any:true};
+      const [noBuild]=src.split("+");
+      const idx=noBuild.indexOf("-");
+      const core=idx>=0?noBuild.slice(0,idx):noBuild;
+      const pre=idx>=0?noBuild.slice(idx+1):"";
+      const parts=core.split(".");
+      if(parts.length>3)return null;
+      const vals=[null,null,null];
+      let wildcard=false;
+      for(let i=0;i<3;i+=1){
+        const p=parts[i];
+        if(p===undefined||p==="")continue;
+        if(/^(?:x|\*)$/i.test(p)){wildcard=true;continue;}
+        if(!/^\d+$/.test(p))return null;
+        vals[i]=Number(p);
+      }
+      return {any:false,major:vals[0],minor:vals[1],patch:vals[2],pre:prIds(pre),wildcard};
+    }
+
+    function vObj(major,minor,patch,pre){return{major,minor,patch,pre:pre||[]};}
+    function low(loose){return vObj(loose.major||0,loose.minor||0,loose.patch||0,loose.pre||[]);}
+    function up(loose){
+      if(loose.major===null)return null;
+      if(loose.minor===null)return vObj(loose.major+1,0,0,[]);
+      if(loose.patch===null)return vObj(loose.major,loose.minor+1,0,[]);
+      return null;
+    }
+
+    function plain(token){
+      const loose=parseLoose(token);
+      if(!loose)return null;
+      if(loose.any)return [];
+      const exact=loose.major!==null&&loose.minor!==null&&loose.patch!==null&&!loose.wildcard;
+      if(exact)return[{op:"=",version:low(loose)}];
+      const lower=low(loose),upper=up(loose);
+      return upper?[{op:">=",version:lower},{op:"<",version:upper}]:[{op:">=",version:lower}];
+    }
+
+    function comparator(op,token){
+      if(op==="=")return plain(token);
+      const loose=parseLoose(token);
+      if(!loose)return null;
+      if(loose.any)return [];
+      const exact=loose.major!==null&&loose.minor!==null&&loose.patch!==null&&!loose.wildcard;
+      if(exact)return[{op,version:low(loose)}];
+      const lower=low(loose),upper=up(loose);
+      if(op===">=")return[{op:">=",version:lower}];
+      if(op==="<")return[{op:"<",version:lower}];
+      if(op===">")return upper?[{op:">=",version:upper}]:[{op:">",version:lower}];
+      if(op==="<=")return upper?[{op:"<",version:upper}]:[{op:"<=",version:lower}];
+      return null;
+    }
+
+    function caret(token){
+      const loose=parseLoose(token);
+      if(!loose)return null;
+      if(loose.any)return [];
+      const lower=low(loose);
+      const major=loose.major||0,minor=loose.minor||0,patch=loose.patch||0;
+      let upper;
+      if(major>0)upper=vObj(major+1,0,0,[]);
+      else if(loose.minor===null)upper=vObj(1,0,0,[]);
+      else if(minor>0)upper=vObj(0,minor+1,0,[]);
+      else if(loose.patch===null)upper=vObj(0,1,0,[]);
+      else upper=vObj(0,0,patch+1,[]);
+      return[{op:">=",version:lower},{op:"<",version:upper}];
+    }
+
+    function tilde(token){
+      const loose=parseLoose(token);
+      if(!loose)return null;
+      if(loose.any)return [];
+      const lower=low(loose);
+      if(loose.major===null)return [];
+      const upper=loose.minor===null?vObj(loose.major+1,0,0,[]):vObj(loose.major,loose.minor+1,0,[]);
+      return[{op:">=",version:lower},{op:"<",version:upper}];
+    }
+
+    function splitOr(range){return text(range).split("||").map(x=>x.trim()).filter(Boolean);}
+    function andTokens(range){
+      const hyphen=range.match(/^([^\s]+)\s+-\s+([^\s]+)$/);
+      if(hyphen)return[">="+hyphen[1],"<="+hyphen[2]];
+      return range.split(/\s+/).filter(Boolean);
+    }
+
+    function expandToken(token){
+      const m=token.match(/^(<=|>=|<|>|=)(.+)$/);
+      if(m)return comparator(m[1],m[2].trim());
+      if(token.startsWith("^"))return caret(token.slice(1).trim());
+      if(token.startsWith("~"))return tilde(token.slice(1).trim());
+      return plain(token);
+    }
+
+    function cmpOp(version,rule){
+      const diff=cmpVer(version,rule.version);
+      if(rule.op==="=")return diff===0;
+      if(rule.op===">")return diff>0;
+      if(rule.op===">=")return diff>=0;
+      if(rule.op==="<")return diff<0;
+      if(rule.op==="<=")return diff<=0;
+      return false;
+    }
+
+    function satisfies(version,range){
+      const parsed=parseVersion(version,false);
+      if(!parsed)return false;
+      const src=text(range).trim();
+      if(!src||src==="*"||/^x$/i.test(src))return true;
+      const ors=splitOr(src);
+      if(!ors.length)return false;
+      return ors.some(part=>{
+        const tokens=andTokens(part);
+        const rules=[];
+        for(const token of tokens){
+          const expanded=expandToken(token);
+          if(expanded===null)return false;
+          rules.push(...expanded);
+        }
+        return rules.every(rule=>cmpOp(parsed,rule));
+      });
+    }
+
+    function mentionsPre(spec){return /-\w/.test(spec);}
+    function badSpec(spec){
+      const v=text(spec).trim();
+      if(!v)return false;
+      if(BAD_SPEC.test(v))return true;
+      if(/\.tgz(?:$|[?#])/.test(v))return true;
+      if(v.includes("://"))return true;
+      if(GITHUB_SHORT.test(v)&&!parseVersion(v,false))return true;
+      return false;
+    }
+
+    function tagsByVersion(tags){
+      const out=new Map();
+      Object.entries(tags||{}).forEach(([tag,version])=>{
+        if(!out.has(version))out.set(version,[]);
+        out.get(version).push(tag);
+      });
+      return out;
+    }
+
+    function renderVersions(){
+      if(!state.versions.length){
+        $.version.innerHTML='<option value="">No versions available</option>';
+        $.version.disabled=true;
+        $.search.disabled=true;
+        return;
+      }
+      const grouped=tagsByVersion(state.tags);
+      $.version.innerHTML=state.versions.map(version=>{
+        const tags=grouped.get(version)||[];
+        const label=tags.length?version+" ("+tags.join(", ")+")":version;
+        return `<option value="${esc(version)}"${version===state.selectedVersion?" selected":""}>${esc(label)}</option>`;
+      }).join("");
+      $.version.disabled=false;
+      $.search.disabled=false;
+    }
+
+    function clearVersions(){
+      state.versions=[];
+      state.tags={};
+      state.selectedVersion="";
+      $.version.innerHTML='<option value="">Load versions first</option>';
+      $.version.disabled=true;
+      $.search.disabled=true;
+    }
+
+    function updateSummary(){
+      const sum=state.rows.reduce((acc,row)=>{
+        acc.total+=1;
+        if(row.downloadable)acc.ok+=1;
+        if(row.downloadable&&row.checked)acc.selected+=1;
+        if(row.type==="unsupported")acc.unsupported+=1;
+        if(row.type==="error")acc.error+=1;
+        return acc;
+      },{total:0,ok:0,selected:0,unsupported:0,error:0});
+      $.total.textContent=String(sum.total);
+      $.ok.textContent=String(sum.ok);
+      $.selected.textContent=String(sum.selected);
+      $.unsupported.textContent=String(sum.unsupported);
+      $.error.textContent=String(sum.error);
+      $.toggle.textContent=sum.ok>0&&sum.selected===sum.ok?"Clear All":"Select All";
+      $.toggle.disabled=state.loadingTree||state.loadingVersions||sum.ok===0;
+      $.download.disabled=state.loadingTree||state.loadingVersions||sum.selected===0;
+    }
+
+    function renderRows(){
+      if(!state.rows.length){
+        $.results.innerHTML='<tr><td colspan="4" class="empty">No results yet. Enter a package, load versions, and resolve the dependency tree.</td></tr>';
+        updateSummary();
+        return;
+      }
+      $.results.innerHTML=state.rows.map(row=>{
+        const box=row.downloadable?`<input type="checkbox" data-key="${esc(row.key)}"${row.checked?" checked":""} aria-label="select ${esc(row.displayName)}">`:'<input type="checkbox" disabled aria-label="unavailable">';
+        const packageTitle=row.requestedSpec?`${row.displayName} | requested: ${row.requestedSpec}`:row.displayName;
+        const requested=row.requestedSpec?`<span class="requested-line" title="${esc(row.requestedSpec)}">${esc(row.requestedSpec)}</span>`:'<span class="requested-line">-</span>';
+        const link=row.downloadable
+          ? `<a class="link-line" href="${esc(row.tarball)}" target="_blank" rel="noopener noreferrer" title="${esc(row.tarball)}">${esc(row.tarball)}</a>`
+          : `<span class="link-line" title="${esc(row.message)}">${esc(row.message)}</span>`;
+        const note=row.note?`<span class="sub" title="${esc(row.note)}">${esc(row.note)}</span>`:"";
+        const rightSide=note?`${link}${note}`:link;
+        return `<tr>
+          <td class="check">${box}</td>
+          <td><div class="pkg-line" title="${esc(packageTitle)}"><span class="pkg">${esc(row.displayName)}</span></div></td>
+          <td>${requested}</td>
+          <td><div class="cell-line" title="${esc(row.downloadable ? row.tarball : row.message)}">${rightSide}</div></td>
+        </tr>`;
+      }).join("");
+      updateSummary();
+    }
+
+    async function fetchMeta(name){
+      const pkg=trimName(name);
+      if(!pkg)throw new Error("Package name is empty.");
+      if(state.cache.has(pkg))return state.cache.get(pkg);
+      const req=(async()=>{
+        const res=await fetch("https://registry.npmjs.org/"+encodeName(pkg),{headers:{Accept:"application/json"}});
+        if(!res.ok){
+          if(res.status===404)throw new Error("Package not found on npm registry.");
+          throw new Error("Registry request failed with HTTP "+res.status+".");
+        }
+        return res.json();
+      })();
+      state.cache.set(pkg,req);
+      try{return await req;}catch(err){state.cache.delete(pkg);throw err;}
+    }
+
+    function getSortedVersions(meta){
+      if(!meta||!meta.versions)return[];
+      if(SORTED_VERSIONS_CACHE.has(meta))return SORTED_VERSIONS_CACHE.get(meta);
+      const sorted=Object.keys(meta.versions).filter(v=>parseVersion(v,false)).sort((a,b)=>cmpVer(b,a));
+      SORTED_VERSIONS_CACHE.set(meta,sorted);
+      return sorted;
+    }
+
+    function resolveSpec(spec,meta){
+      const s=text(spec).trim();
+      const versions=meta&&meta.versions?meta.versions:{};
+      if(!s)return{status:"unresolved",reason:"Dependency spec is empty."};
+      if(Object.prototype.hasOwnProperty.call(versions,s))return{status:"resolved",version:s};
+      if(s.startsWith("=")){
+        const exact=s.slice(1).trim();
+        if(Object.prototype.hasOwnProperty.call(versions,exact))return{status:"resolved",version:exact};
+      }
+      if(meta&&meta["dist-tags"]&&Object.prototype.hasOwnProperty.call(meta["dist-tags"],s)){
+        const tagged=meta["dist-tags"][s];
+        if(Object.prototype.hasOwnProperty.call(versions,tagged))return{status:"resolved",version:tagged};
+      }
+      if(badSpec(s))return{status:"unsupported",reason:"Unsupported dependency spec: "+s};
+      const sorted=getSortedVersions(meta);
+      const allowPrerelease=mentionsPre(s);
+      let prereleaseMatch="";
+      for(const version of sorted){
+        if(!satisfies(version,s))continue;
+        const parsed=parseVersion(version,false);
+        if(allowPrerelease||(parsed&&parsed.pre.length===0))return{status:"resolved",version};
+        if(!prereleaseMatch)prereleaseMatch=version;
+      }
+      if(prereleaseMatch)return{status:"resolved",version:prereleaseMatch};
+      return{status:"unresolved",reason:"No published version satisfies spec "+s+"."};
+    }
+
+    function makeRow(name,version,spec,tarball,note){
+      return {key:name+"@"+version,displayName:name+"@"+version,packageName:name,version,requestedSpec:spec,type:"resolved",tarball:tarball||"",downloadable:Boolean(tarball),checked:Boolean(tarball),note:note||"",message:tarball?"":"Missing dist.tarball in registry metadata."};
+    }
+
+    function makeIssue(name,spec,type,message){
+      return {key:type+":"+name+":"+spec,displayName:name+" ("+spec+")",packageName:name,version:"",requestedSpec:spec,type,tarball:"",downloadable:false,checked:false,note:"",message};
+    }
+
+    function dedupeJobs(jobs){
+      const seen=new Set();
+      return jobs.filter(job=>{
+        const key=(job.isRoot?"root":"dep")+":"+job.packageName+":"+job.requestedSpec;
+        if(seen.has(key))return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    async function mapWithConcurrency(items,limit,worker){
+      const results=new Array(items.length);
+      let nextIndex=0;
+      async function run(){
+        while(nextIndex<items.length){
+          const currentIndex=nextIndex;
+          nextIndex+=1;
+          results[currentIndex]=await worker(items[currentIndex],currentIndex);
+        }
+      }
+      const workers=Array.from({length:Math.min(limit,items.length)},()=>run());
+      await Promise.all(workers);
+      return results;
+    }
+
+    async function resolveJob(job,rootVersion){
+      let meta;
+      try{
+        meta=await fetchMeta(job.packageName);
+      }catch(err){
+        return {row:makeIssue(job.packageName,job.requestedSpec,"error",err.message||"Failed to fetch metadata."),children:[],resolvedKey:""};
+      }
+
+      const resolved=job.isRoot?{status:"resolved",version:rootVersion}:resolveSpec(job.requestedSpec,meta);
+      if(resolved.status==="unsupported"){
+        return {row:makeIssue(job.packageName,job.requestedSpec,"unsupported",resolved.reason),children:[],resolvedKey:""};
+      }
+      if(resolved.status!=="resolved"){
+        return {row:makeIssue(job.packageName,job.requestedSpec,"error",resolved.reason||"Version could not be resolved."),children:[],resolvedKey:""};
+      }
+
+      const version=resolved.version;
+      const entry=meta.versions&&meta.versions[version];
+      if(!entry){
+        return {row:makeIssue(job.packageName,job.requestedSpec,"error","Selected version is missing from registry metadata."),children:[],resolvedKey:""};
+      }
+
+      const tarball=entry.dist&&entry.dist.tarball?entry.dist.tarball:"";
+      const row=makeRow(job.packageName,version,job.requestedSpec,tarball,tarball?"":"Registry metadata did not expose a dist.tarball field.");
+      const children=Object.entries(entry.dependencies||{}).map(([packageName,requestedSpec])=>({packageName,requestedSpec,isRoot:false}));
+      return {row,children,resolvedKey:row.key};
+    }
+
+    async function resolveTree(name,rootVersion){
+      const rows=new Map();
+      const expanded=new Set();
+      let frontier=[{packageName:name,requestedSpec:rootVersion,isRoot:true}];
+      let processed=0;
+      while(frontier.length){
+        frontier=dedupeJobs(frontier);
+        setStatus(`Resolving dependency tree: processed ${processed} rows, ${frontier.length} jobs in the current layer.`,"warning");
+        const results=await mapWithConcurrency(frontier,RESOLVE_CONCURRENCY,job=>resolveJob(job,rootVersion));
+        const nextFrontier=[];
+        for(const result of results){
+          if(!rows.has(result.row.key))rows.set(result.row.key,result.row);
+          if(!result.resolvedKey||expanded.has(result.resolvedKey))continue;
+          expanded.add(result.resolvedKey);
+          nextFrontier.push(...result.children);
+        }
+        processed+=frontier.length;
+        frontier=nextFrontier;
+        await tick();
+      }
+      return Array.from(rows.values());
+    }
+
+    async function loadVersions(){
+      const name=trimName($.input.value);
+      if(!name){
+        setStatus("Enter a package name first.","error");
+        clearVersions();
+        resetRows();
+        setBusy("versions",false);
+        return;
+      }
+      setBusy("versions",true);
+      setStatus(`Loading version list for ${name}...`,"warning");
+      try{
+        const meta=await fetchMeta(name);
+        const versions=getSortedVersions(meta);
+        const latest=meta["dist-tags"]&&meta["dist-tags"].latest?meta["dist-tags"].latest:(versions[0]||"");
+        state.loadedName=name;
+        state.versions=versions;
+        state.tags=meta["dist-tags"]||{};
+        state.selectedVersion=versions.includes(latest)?latest:(versions[0]||"");
+        renderVersions();
+        resetRows();
+        if(state.selectedVersion)setStatus(`Loaded ${versions.length} versions for ${name}. Default selection: ${state.selectedVersion}.`,"success");
+        else setStatus("Metadata loaded, but no versions are available.","warning");
+      }catch(err){
+        clearVersions();
+        resetRows();
+        setStatus("Failed to load versions: "+(err.message||"unknown error"),"error");
+      }finally{
+        setBusy("versions",false);
+      }
+    }
+
+    async function searchTree(){
+      const name=trimName($.input.value);
+      const version=$.version.value;
+      if(!name){setStatus("Enter a package name first.","error");return;}
+      if(!version){setStatus("Pick an exact version first.","error");return;}
+      setBusy("tree",true);
+      resetRows();
+      setStatus(`Resolving the recursive dependency tree for ${name}@${version}...`,"warning");
+      try{
+        state.rows=await resolveTree(name,version);
+        renderRows();
+        const ok=state.rows.filter(r=>r.downloadable).length;
+        const unsupported=state.rows.filter(r=>r.type==="unsupported").length;
+        const error=state.rows.filter(r=>r.type==="error").length;
+        if(!state.rows.length)setStatus("No rows were resolved.","warning");
+        else if(unsupported||error)setStatus(`Resolution complete: ${state.rows.length} rows, ${ok} downloadable, ${unsupported} unsupported, ${error} errors.`,"warning");
+        else setStatus(`Resolution complete: ${state.rows.length} rows, ${ok} downloadable.`,"success");
+      }catch(err){
+        setStatus("Resolution failed: "+(err.message||"unknown error"),"error");
+      }finally{
+        setBusy("tree",false);
+      }
+    }
+
+    function triggerDownloads(rows){
+      $.downloads.innerHTML="";
+      rows.forEach((row,index)=>{
+        window.setTimeout(()=>{
+          const frame=document.createElement("iframe");
+          frame.loading="eager";
+          frame.referrerPolicy="no-referrer";
+          frame.src=row.tarball;
+          $.downloads.appendChild(frame);
+          window.setTimeout(()=>frame.remove(),30000);
+        },index*250);
+      });
+    }
+
+    function downloadSelected(){
+      const rows=state.rows.filter(row=>row.downloadable&&row.checked);
+      if(!rows.length){setStatus("No downloadable rows are selected.","error");return;}
+      setStatus(`Starting ${rows.length} tgz downloads. If the browser prompts, allow multiple downloads for this site.`,"success");
+      triggerDownloads(rows);
+    }
+
+    function toggleAll(){
+      const rows=state.rows.filter(row=>row.downloadable);
+      if(!rows.length)return;
+      const shouldSelect=rows.some(row=>!row.checked);
+      rows.forEach(row=>{row.checked=shouldSelect;});
+      renderRows();
+    }
+
+    $.input.addEventListener("input",()=>{
+      clearVersions();
+      resetRows();
+      setStatus("Package changed. Reload the version list.","warning");
+      setBusy("versions",false);
+    });
+
+    $.input.addEventListener("keydown",event=>{
+      if(event.key!=="Enter")return;
+      event.preventDefault();
+      if(!state.versions.length)loadVersions();
+      else if($.version.value)searchTree();
+    });
+
+    $.load.addEventListener("click",loadVersions);
+    $.search.addEventListener("click",searchTree);
+    $.version.addEventListener("change",()=>{
+      state.selectedVersion=$.version.value;
+      setBusy("versions",false);
+    });
+    $.toggle.addEventListener("click",toggleAll);
+    $.download.addEventListener("click",downloadSelected);
+
+    $.results.addEventListener("change",event=>{
+      const target=event.target;
+      if(!(target instanceof HTMLInputElement)||target.type!=="checkbox")return;
+      const row=state.rows.find(item=>item.key===target.dataset.key);
+      if(!row)return;
+      row.checked=target.checked;
+      updateSummary();
+    });
+
+    setBusy("versions",false);
+    renderRows();
+  </script>
+</body>
+</html>
