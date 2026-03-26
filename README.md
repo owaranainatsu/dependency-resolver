@@ -1,30 +1,23 @@
 # npm Dependency TGZ Downloader
 
-一个纯静态单页工具：输入 npm package 名称，选择精确版本，递归解析 `dependencies`，列出 root package 和所有可解析依赖的 `.tgz` 下载链接，并支持 checkbox、全选、批量下载。
+A fully static single-page tool: enter an npm package name, choose an exact version, recursively resolve `dependencies`, list the root package and all resolvable `.tgz` download links, and support checkboxes, select-all, and bulk download.
 
-## 文件
+## Files
 
 - `index.html`
 
-## 本地打开
+## Open Locally
 
-直接用浏览器打开 `index.html` 即可，也可以放到任意静态文件服务下访问。
+Open `index.html` directly in a browser, or serve it with any static file server.
 
-## GitHub Pages 部署
+## Behavior Boundaries
 
-1. 新建一个 public GitHub repository。
-2. 把这个目录里的文件推上去。
-3. 在 GitHub 仓库的 `Settings -> Pages` 里选择从默认分支部署。
-4. 保存后，页面地址通常会是 `https://<owner>.github.io/<repo>/`。
+- Only `dependencies` are traversed recursively.
+- Dependency versions are resolved from current npm registry metadata, not from a historical lockfile tree.
+- Common semver ranges, exact versions, and dist-tags are supported.
+- Specs such as `git:`, `file:`, `link:`, `workspace:`, `npm:` aliases, direct tarball URLs, and GitHub shorthand are marked as unsupported.
+- Bulk download depends on the browser allowing multiple file downloads; the first attempt may require manual permission.
 
-## 行为边界
+## Corporate Network Note
 
-- 只递归 `dependencies`。
-- 依赖版本按当前 npm registry 元数据重新解析，不是历史锁定树。
-- 支持常见 semver 范围、精确版本、dist-tag。
-- `git:`、`file:`、`link:`、`workspace:`、`npm:` alias、直接 tarball URL、GitHub shorthand 等 spec 会标记为 unsupported。
-- 批量下载依赖浏览器的多文件下载能力；首次可能需要手动允许当前站点下载多个文件。
-
-## 公司网络注意事项
-
-这个页面本身可托管在 `github.io`，但功能运行时仍然需要浏览器直接访问 `https://registry.npmjs.org/` 和返回的 tarball 链接。如果公司网络放行 `github.io` 但拦截 npm registry，页面会直接显示请求失败。
+The page itself can be hosted on `github.io`, but the feature still requires the browser to reach `https://registry.npmjs.org/` and the returned tarball URLs directly. If your corporate network allows `github.io` but blocks the npm registry, the page will show the request failure directly.
